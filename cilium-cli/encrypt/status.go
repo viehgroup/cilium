@@ -210,6 +210,11 @@ func ipsecExpectedKeyCount(ciliumVersion semver.Version, cm *corev1.ConfigMap, n
 	} else {
 		expectedKeys *= 2
 	}
+	if ciliumVersion.GTE(semver.MustParse("1.21.0")) {
+		// With Cilium v1.21, we have one more key per remote node, on ingress,
+		// to handle the switch to the new key system on the next upgrade.
+		expectedKeys += nodeCount - 1
+	}
 	if fs[features.Tunnel].Enabled {
 		// If running in tunneling mode, then we have twice the amount of states
 		// and keys to handle encrypted overlay traffic.
