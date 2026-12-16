@@ -124,6 +124,14 @@ jobs:
 
       - name: Cleanup Disk space in runner
         uses: ./.github/actions/disk-cleanup
+        with:
+          min-free-gb: 40
+
+      - name: Start disk usage sampler (wip)
+        shell: bash
+        run: |
+          # shellcheck disable=SC2016
+          nohup bash -c 'while :; do echo "$(date +%s) $(df --output=used,avail -BG / | tail -1 | tr -d G)" >> /var/tmp/disk-usage.log; sleep 5; done' >/dev/null 2>&1 &
 
       - name: Checkout base branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -296,6 +304,16 @@ jobs:
           name: datapath-verifier_${{ matrix.kernel }}
           path: ${{ runner.temp }}/lvh-results/datapath-verifier
           retention-days: 5
+
+      - name: Report disk usage (wip)
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          df -h /
+          if [ -s /var/tmp/disk-usage.log ]; then
+            head -1 /var/tmp/disk-usage.log | awk '{print "DISKWIP start used_gb=" $2 " avail_gb=" $3}'
+            sort -k2 -n /var/tmp/disk-usage.log | tail -1 | awk '{print "DISKWIP peak used_gb=" $2 " avail_gb=" $3}'
+          fi
 
   merge-and-diff:
     name: Merge & Diff
