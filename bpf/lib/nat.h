@@ -607,6 +607,7 @@ static __always_inline void snat_v4_init_tuple(const struct iphdr *ip4,
 struct snat_v4_args {
 	struct ipv4_ct_tuple tuple;
 	struct ipv4_nat_target target;
+	struct ipv4_nat_entry nat_entry;
 };
 
 DEFINE_AUX(struct snat_v4_args, snat_v4_args);
@@ -922,15 +923,14 @@ static __always_inline int
 __snat_v4_nat(struct __ctx_buff *ctx, struct ipv4_ct_tuple *tuple,
 	      struct ipv4_nat_entry *state, fraginfo_t fraginfo,
 	      int l4_off, bool update_tuple, const struct ipv4_nat_target *target,
-	      __u16 port_off, __wsum outer_csum_diff,
+	      struct ipv4_nat_entry *nat_entry, __u16 port_off, __wsum outer_csum_diff,
 	      struct trace_ctx *trace, __s8 *ext_err)
 {
-	struct ipv4_nat_entry tmp;
 	__be16 to_sport = 0;
 	int ret;
 
 	if (!state) {
-		ret = snat_v4_nat_handle_mapping(ctx, tuple, fraginfo, &state, &tmp,
+		ret = snat_v4_nat_handle_mapping(ctx, tuple, fraginfo, &state, nat_entry,
 						 l4_off, target, trace, ext_err);
 		if (ret < 0)
 			return ret;
@@ -958,7 +958,8 @@ static __always_inline __maybe_unused int
 snat_v4_nat(struct __ctx_buff *ctx, struct ipv4_ct_tuple *tuple,
 	    struct iphdr *ip4, fraginfo_t fraginfo,
 	    int off, struct ipv4_nat_target *target,
-	    struct trace_ctx *trace, __s8 *ext_err)
+	    struct ipv4_nat_entry *nat_entry, struct trace_ctx *trace,
+	    __s8 *ext_err)
 {
 	struct ipv4_nat_entry *state = NULL;
 	__wsum outer_csum_diff = 0;
@@ -1055,7 +1056,7 @@ unsup_proto:
 	};
 
 	return __snat_v4_nat(ctx, tuple, state, fraginfo, off, false, target,
-			     port_off, outer_csum_diff, trace, ext_err);
+			     nat_entry, port_off, outer_csum_diff, trace, ext_err);
 }
 
 static __always_inline __maybe_unused int

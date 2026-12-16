@@ -2625,6 +2625,7 @@ __declare_tail(CILIUM_CALL_IPV4_NODEPORT_NAT_EGRESS)
 static __always_inline
 int tail_nodeport_nat_egress_ipv4(struct __ctx_buff *ctx)
 {
+	struct ipv4_nat_entry *nat_entry = &AUX_REUSE(snat_v4_args)->nat_entry;
 	struct bpf_fib_lookup_padded *fib_params = AUX(nodeport_fib_params);
 	struct ipv4_nat_target target = {
 		.addr = CONFIG(ipv4_direct_routing).be32,
@@ -2700,12 +2701,12 @@ skip_source_lookup:
 		goto drop_err;
 
 	ret = __snat_v4_nat(ctx, &tuple, state, fraginfo, l4_off, true,
-			    &target, TCP_SPORT_OFF, 0, &trace, &ext_err);
+			    &target, nat_entry, TCP_SPORT_OFF, 0, &trace, &ext_err);
 	if (CONFIG(nodeport_port_max_nat_ext) &&
 	    ret == DROP_NAT_NO_MAPPING) {
 		swap_nat_port_range_ipv4(&target);
 		ret = __snat_v4_nat(ctx, &tuple, state, fraginfo, l4_off, true,
-				    &target, TCP_SPORT_OFF, 0, &trace, &ext_err);
+				    &target, nat_entry, TCP_SPORT_OFF, 0, &trace, &ext_err);
 	}
 	if (IS_ERR(ret))
 		goto drop_err;

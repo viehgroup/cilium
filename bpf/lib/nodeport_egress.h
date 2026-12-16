@@ -417,12 +417,12 @@ static __always_inline int nodeport_snat_fwd_ipv4(struct __ctx_buff *ctx,
 apply_snat:
 	*saddr = args->tuple.saddr;
 	ret = snat_v4_nat(ctx, &args->tuple, ip4, fraginfo, l4_off,
-			  &args->target, trace, ext_err);
+			  &args->target, &args->nat_entry, trace, ext_err);
 	if (CONFIG(nodeport_port_max_nat_ext) &&
 	    ret == DROP_NAT_NO_MAPPING) {
 		swap_nat_port_range_ipv4(&args->target);
 		ret = snat_v4_nat(ctx, &args->tuple, ip4, fraginfo, l4_off,
-				  &args->target, trace, ext_err);
+				  &args->target, &args->nat_entry, trace, ext_err);
 	}
 	if (IS_ERR(ret))
 		goto out;

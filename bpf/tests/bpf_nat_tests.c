@@ -745,6 +745,7 @@ int test_nat4_icmp_error_tcp_egress(__maybe_unused struct __ctx_buff *ctx)
 	assert(ret == 0);
 
 	struct ipv4_ct_tuple icmp_tuple = {};
+	struct ipv4_nat_entry nat_entry;
 	struct trace_ctx trace;
 	void *data, *data_end;
 	struct iphdr *ip4;
@@ -758,7 +759,7 @@ int test_nat4_icmp_error_tcp_egress(__maybe_unused struct __ctx_buff *ctx)
 	 * snat_v4_nat().
 	 */
 	ret = snat_v4_nat(ctx, &icmp_tuple, ip4, ipfrag_encode_ipv4(ip4),
-			  l4_off, &target, &trace, NULL);
+			  l4_off, &target, &nat_entry, &trace, NULL);
 	assert(ret == 0);
 
 	__be16 proto;
@@ -870,6 +871,7 @@ int test_nat4_icmp_error_tcp_egress_rfc1191(__maybe_unused struct __ctx_buff *ct
 	assert(ret == 0);
 
 	struct ipv4_ct_tuple icmp_tuple = {};
+	struct ipv4_nat_entry nat_entry;
 	struct trace_ctx trace;
 	void *data, *data_end;
 	struct iphdr *ip4;
@@ -883,7 +885,7 @@ int test_nat4_icmp_error_tcp_egress_rfc1191(__maybe_unused struct __ctx_buff *ct
 	 * snat_v4_nat().
 	 */
 	ret = snat_v4_nat(ctx, &icmp_tuple, ip4, ipfrag_encode_ipv4(ip4),
-			  l4_off, &target, &trace, NULL);
+			  l4_off, &target, &nat_entry, &trace, NULL);
 	assert(ret == 0);
 
 	__be16 proto;
@@ -993,6 +995,7 @@ int test_nat4_icmp_error_udp_egress(__maybe_unused struct __ctx_buff *ctx)
 	assert(ret == 0);
 
 	struct ipv4_ct_tuple icmp_tuple = {};
+	struct ipv4_nat_entry nat_entry;
 	struct trace_ctx trace;
 	void *data, *data_end;
 	struct iphdr *ip4;
@@ -1006,7 +1009,7 @@ int test_nat4_icmp_error_udp_egress(__maybe_unused struct __ctx_buff *ctx)
 	 * snat_v4_nat().
 	 */
 	ret = snat_v4_nat(ctx, &icmp_tuple, ip4, ipfrag_encode_ipv4(ip4),
-			  l4_off, &target, &trace, NULL);
+			  l4_off, &target, &nat_entry, &trace, NULL);
 	assert(ret == 0);
 
 	__be16 proto;
@@ -1111,6 +1114,7 @@ int test_nat4_icmp_error_icmp_egress(__maybe_unused struct __ctx_buff *ctx)
 	assert(ret == 0);
 
 	struct ipv4_ct_tuple icmp_tuple = {};
+	struct ipv4_nat_entry nat_entry;
 	struct trace_ctx trace;
 	void *data, *data_end;
 	struct iphdr *ip4;
@@ -1124,7 +1128,7 @@ int test_nat4_icmp_error_icmp_egress(__maybe_unused struct __ctx_buff *ctx)
 	 * snat_v4_nat().
 	 */
 	ret = snat_v4_nat(ctx, &icmp_tuple, ip4, ipfrag_encode_ipv4(ip4),
-			  l4_off, &target, &trace, NULL);
+			  l4_off, &target, &nat_entry, &trace, NULL);
 	assert(ret == 0);
 
 	__be16 proto;
@@ -1218,6 +1222,7 @@ int test_nat4_icmp_error_sctp_egress(__maybe_unused struct __ctx_buff *ctx)
 	assert(ret == 0);
 
 	struct ipv4_ct_tuple icmp_tuple = {};
+	struct ipv4_nat_entry nat_entry;
 	struct trace_ctx trace;
 	void *data, *data_end;
 	struct iphdr *ip4;
@@ -1231,7 +1236,7 @@ int test_nat4_icmp_error_sctp_egress(__maybe_unused struct __ctx_buff *ctx)
 	 * snat_v4_nat().
 	 */
 	ret = snat_v4_nat(ctx, &icmp_tuple, ip4, ipfrag_encode_ipv4(ip4),
-			  l4_off, &target, &trace, NULL);
+			  l4_off, &target, &nat_entry, &trace, NULL);
 	assert(ret == 0);
 
 	__be16 proto;
