@@ -1575,3 +1575,64 @@ func Test_getRouteAction_inferencePool(t *testing.T) {
 		require.Equal(t, getClusterName("default", "svc", "8080"), action.Route.GetCluster())
 	})
 }
+
+func Test_envoyHTTPRoutes_zeroWeightBackends(t *testing.T) {
+	newBackend := func(name string, weight int32) model.Backend {
+		return model.Backend{
+			Name:      name,
+			Namespace: "default",
+			Port:      &model.BackendPort{Port: 80},
+			Weight:    ptr.To(weight),
+		}
+	}
+
+	t.Run("single backend with weight 0 returns HTTP 500 direct response", func(t *testing.T) {
+		res := envoyHTTPRoutes([]model.HTTPRoute{{
+			PathMatch: model.StringMatch{Prefix: "/"},
+			Backends:  []model.Backend{newBackend("backend-a", 0)},
+		}}, []string{"single.example.com"}, false, 80, nil, nil, false)
+
+		require.Len(t, res, 1)
+		require.Nil(t, res[0].GetRoute())
+		require.NotNil(t, res[0].GetDirectResponse())
+		require.Equal(t, uint32(500), res[0].GetDirectResponse().GetStatus())
+	})
+
+	t.Run("multiple backends all with weight 0 returns HTTP 500 direct response", func(t *testing.T) {
+		res := envoyHTTPRoutes([]model.HTTPRoute{{
+			PathMatch: model.StringMatch{Prefix: "/"},
+			Backends:  []model.Backend{newBackend("backend-a", 0), newBackend("backend-b", 0)},
+		}}, []string{"multi.example.com"}, false, 80, nil, nil, false)
+
+		require.Len(t, res, 1)
+		require.Nil(t, res[0].GetRoute())
+		require.NotNil(t, res[0].GetDirectResponse())
+		require.Equal(t, uint32(500), res[0].GetDirectResponse().GetStatus())
+	})
+
+	t.Run("mixed zero and positive weights keeps weighted clusters", func(t *testing.T) {
+		res := envoyHTTPRoutes([]model.HTTPRoute{{
+			PathMatch: model.StringMatch{Prefix: "/"},
+			Backends:  []model.Backend{newBackend("backend-a", 0), newBackend("backend-b", 100)},
+		}}, []string{"mixed.example.com"}, false, 80, nil, nil, false)
+
+		require.Len(t, res, 1)
+		require.Nil(t, res[0].GetDirectResponse())
+		weighted := res[0].GetRoute().GetWeightedClusters().GetClusters()
+		require.Len(t, weighted, 2)
+		require.Equal(t, uint32(0), weighted[0].GetWeight().GetValue())
+		require.Equal(t, uint32(100), weighted[1].GetWeight().GetValue())
+	})
+
+	t.Run("zero-weight backend with explicit RequestRedirect preserves redirect", func(t *testing.T) {
+		res := envoyHTTPRoutes([]model.HTTPRoute{{
+			PathMatch:       model.StringMatch{Prefix: "/"},
+			Backends:        []model.Backend{newBackend("backend-a", 0)},
+			RequestRedirect: &model.HTTPRequestRedirectFilter{StatusCode: ptr.To(302)},
+		}}, []string{"redirect.example.com"}, false, 80, nil, nil, false)
+
+		require.Len(t, res, 1)
+		require.NotNil(t, res[0].GetRedirect())
+		require.Nil(t, res[0].GetDirectResponse())
+	})
+}
