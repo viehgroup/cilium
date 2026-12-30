@@ -432,6 +432,15 @@ func envoyHTTPRoutes(httpRoutes []model.HTTPRoute, hostnames []string, hostNameS
 			continue
 		}
 
+		if hRoutes[0].RequestRedirect == nil && allBackendsZeroWeight(backends) {
+			zeroWeightRoute := hRoutes[0]
+			zeroWeightRoute.DirectResponse = &model.DirectResponse{StatusCode: 500}
+			noBackendRoute := envoyHTTPRouteDirectResponse(zeroWeightRoute, hostnames, hostNameSuffixMatch, allAuthFilters, allEPPs, statefulSessionFilterEnabled)
+			routes = append(routes, noBackendRoute)
+			delete(matchBackendMap, key)
+			continue
+		}
+
 		if hRoutes[0].RequestRedirect != nil {
 			// redirects don't select an upstream backend.
 			r.SessionPersistence = nil
@@ -743,6 +752,20 @@ func getRouteRedirectMatch(match string) *envoy_config_route_v3.HeaderMatcher {
 		},
 		InvertMatch: true,
 	}
+}
+
+// allBackendsZeroWeight reports whether backends is non-empty and every backend
+// has a non-positive explicit weight.
+func allBackendsZeroWeight(backends []model.Backend) bool {
+	if len(backends) == 0 {
+		return false
+	}
+	for _, be := range backends {
+		if be.Weight == nil || *be.Weight > 0 {
+			return false
+		}
+	}
+	return true
 }
 
 func envoyHTTPRouteDirectResponse(route model.HTTPRoute, hostnames []string, hostNameSuffixMatch bool, allAuthFilters []*model.HTTPExternalAuthFilter, allEPPs []*model.EndpointPicker, statefulSessionFilterEnabled bool) *envoy_config_route_v3.Route {
